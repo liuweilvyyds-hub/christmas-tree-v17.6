@@ -213,6 +213,8 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         const FONT_STYLES = { 'style1': { font: "'Ma Shan Zheng', cursive", spacing: "4px", shadow: "2px 2px 8px rgba(180,50,50,0.8)", transform: "none" }, 'style2': { font: "'Cinzel', serif", spacing: "6px", shadow: "0 0 20px rgba(255,215,0,0.5)", transform: "none" }, 'style3': { font: "'Great Vibes', cursive", spacing: "1px", shadow: "0 0 15px rgba(255,200,255,0.7)", transform: "none" }, 'style4': { font: "'Monoton', cursive", spacing: "1px", shadow: "0 0 10px #fff", transform: "none" }, 'style5': { font: "'Abril Fatface', cursive", spacing: "0px", shadow: "0 5px 15px rgba(0,0,0,0.8)", transform: "none" } };
 
         let db;
+        let defaultPhotoData = null;
+        const DEFAULT_PHOTO_HIDDEN_KEY = 'GrandTreeDefaultPhotoHidden_v17';
         function initDB() { if(EXPORTED_DATA) return Promise.resolve(null); return new Promise(r=>{const q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=e=>{const d=e.target.result;if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos',{keyPath:"id"});if(!d.objectStoreNames.contains('music'))d.createObjectStore('music',{keyPath:"id"})};q.onsuccess=e=>{db=e.target.result;r(db)};q.onerror=()=>r(null)});}
         function savePhotoToDB(b){if(!db)return null;const t=db.transaction('photos',"readwrite");const i=Date.now()+Math.random().toString();t.objectStore('photos').add({id:i,data:b});return i;}
         function loadPhotosFromDB(){if(EXPORTED_DATA) return Promise.resolve(EXPORTED_DATA.photos || []); if(!db)return Promise.resolve([]); return new Promise(r=>{db.transaction('photos',"readonly").objectStore('photos').getAll().onsuccess=e=>r(e.target.result)});}
@@ -412,7 +414,16 @@ window.addEventListener('keydown', (e) => {
             const st=new THREE.Mesh(new THREE.OctahedronGeometry(1.2,0),new THREE.MeshStandardMaterial({color:0xffdd88,emissive:0xffaa00,emissiveIntensity:1,metalness:1,roughness:0}));st.position.set(0,CONFIG.particles.treeHeight/2+1.2,0);mainGroup.add(st);mainGroup.add(photoMeshGroup);
         }
         function createDust(){const g=new THREE.TetrahedronGeometry(0.08,0);const m=new THREE.MeshBasicMaterial({color:0xffeebb,transparent:true,opacity:0.8});for(let i=0;i<CONFIG.particles.dustCount;i++){const ms=new THREE.Mesh(g,m);ms.scale.setScalar(0.5+Math.random());mainGroup.add(ms);particleSystem.push(new Particle(ms,'DUST',true));}}
-        function createDefaultPhotos(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#050505';x.fillRect(0,0,512,512);x.strokeStyle='#eebb66';x.lineWidth=15;x.strokeRect(20,20,472,472);x.font='500 60px Times New Roman';x.fillStyle='#eebb66';x.textAlign='center';x.fillText("JOYEUX",256,230);x.fillText("NOEL",256,300);createPhotoTexture(c.toDataURL(),'default');}
+        function createDefaultPhotos(){
+            if(localStorage.getItem(DEFAULT_PHOTO_HIDDEN_KEY)==='1') return;
+            const c=document.createElement('canvas');c.width=512;c.height=512;
+            const x=c.getContext('2d');x.fillStyle='#050505';x.fillRect(0,0,512,512);
+            x.strokeStyle='#eebb66';x.lineWidth=15;x.strokeRect(20,20,472,472);
+            x.font='500 60px Times New Roman';x.fillStyle='#eebb66';x.textAlign='center';
+            x.fillText("JOYEUX",256,230);x.fillText("NOEL",256,300);
+            defaultPhotoData=c.toDataURL();
+            createPhotoTexture(defaultPhotoData,'default');
+        }
         function createPhotoTexture(b,id){
             const img=new Image();
             img.decoding='async';
@@ -574,9 +585,43 @@ window.addEventListener('keydown', (e) => {
                 if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) manualRotateState = { x: 0, y: 0 };
             });
         }
-        window.openDeleteManager=async()=>{document.getElementById('delete-manager').classList.remove('hidden');const g=document.getElementById('photo-grid');g.innerHTML='';const ps=await loadPhotosFromDB();if(!ps||ps.length===0)g.innerHTML='<div style="color:#888;">暂无照片</div>';else ps.forEach(p=>{const d=document.createElement('div');d.className='photo-item';const i=document.createElement('img');i.className='photo-thumb';i.src=p.data;const b=document.createElement('div');b.className='delete-x';b.innerText='X';b.onclick=e=>{e.stopPropagation();confirmDelete(p.id,d)};d.appendChild(i);d.appendChild(b);g.appendChild(d)})}
-        window.confirmDelete=(id,el)=>{deletePhotoFromDB(id);el.remove();const p=particleSystem.find(pa=>pa.photoId===id);if(p){photoMeshGroup.remove(p.mesh);particleSystem.splice(particleSystem.indexOf(p),1)}}
-        window.clearAllPhotos=()=>{if(confirm("确定要清空所有照片吗？")){clearPhotosDB();particleSystem.filter(p=>p.type==='PHOTO').forEach(p=>photoMeshGroup.remove(p.mesh));particleSystem=particleSystem.filter(p=>p.type!=='PHOTO');window.openDeleteManager()}}
+        window.openDeleteManager=async()=>{
+            document.getElementById('delete-manager').classList.remove('hidden');
+            const g=document.getElementById('photo-grid');g.innerHTML='';
+            const ps=await loadPhotosFromDB();
+            const hasDefault=particleSystem.some(p=>p.photoId==='default');
+            if(hasDefault&&defaultPhotoData) ps.unshift({id:'default',data:defaultPhotoData});
+            if(!ps||ps.length===0)g.innerHTML='<div style="color:#888;">暂无照片</div>';
+            else ps.forEach(p=>{
+                const d=document.createElement('div');d.className='photo-item';
+                const i=document.createElement('img');i.className='photo-thumb';i.src=p.data;
+                const b=document.createElement('div');b.className='delete-x';b.innerText='X';
+                b.onclick=e=>{e.stopPropagation();confirmDelete(p.id,d)};
+                d.appendChild(i);d.appendChild(b);g.appendChild(d);
+            });
+        }
+        function removePhotoFromScene(id){
+            const index=particleSystem.findIndex(p=>p.photoId===id);
+            if(index<0)return;
+            const [photo]=particleSystem.splice(index,1);
+            photoMeshGroup.remove(photo.mesh);
+            if(STATE.focusTarget===photo.mesh){STATE.focusTarget=null;setMode('TREE');}
+        }
+        window.confirmDelete=(id,el)=>{
+            if(id==='default')localStorage.setItem(DEFAULT_PHOTO_HIDDEN_KEY,'1');
+            else deletePhotoFromDB(id);
+            removePhotoFromScene(id);
+            el.remove();
+        }
+        window.clearAllPhotos=()=>{
+            if(confirm("确定要清空所有照片吗？")){
+                localStorage.setItem(DEFAULT_PHOTO_HIDDEN_KEY,'1');
+                clearPhotosDB();
+                particleSystem.filter(p=>p.type==='PHOTO').forEach(p=>photoMeshGroup.remove(p.mesh));
+                particleSystem=particleSystem.filter(p=>p.type!=='PHOTO');
+                STATE.focusTarget=null;setMode('TREE');window.openDeleteManager();
+            }
+        }
         window.closeDeleteManager=()=>{document.getElementById('delete-manager').classList.add('hidden')}
 
         function animate() {
