@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102c25">
+  <meta name="description" content="一棵会发光的圣诞树，把温暖和祝福送给正在想念的人。">
+  <title>冬日树语 · Christmas Tree</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --night: #102c25;
+      --night-deep: #0b211d;
+      --pine: #174238;
+      --paper: #f3f0e5;
+      --muted: #b7c9bc;
+      --red: #d8735e;
+      --gold: #f3ca75;
+      --line: rgb(243 240 229 / 16%);
+      font-family: "Aptos", "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--night-deep);
+      color: var(--paper);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; }
+    button { font: inherit; }
+    .page {
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 70% 42%, rgb(38 94 72 / 36%), transparent 41%),
+        linear-gradient(135deg, #102c25 0%, #0c241f 54%, #102920 100%);
+    }
+    .page::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: .22;
+      pointer-events: none;
+      background-image: radial-gradient(rgb(255 255 255 / 30%) .65px, transparent .65px);
+      background-size: 13px 13px;
+      mask-image: linear-gradient(90deg, transparent, #000 65%);
+    }
+    .snow {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .topbar {
+      width: min(1180px, calc(100% - 64px));
+      height: 82px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+      z-index: 5;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; letter-spacing: .08em; font-size: 13px; }
+    .brand-mark { color: var(--gold); font-size: 22px; line-height: 1; }
+    .season { color: var(--muted); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+    main {
+      width: min(1180px, calc(100% - 64px));
+      min-height: calc(100vh - 82px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: .88fr 1.12fr;
+      align-items: center;
+      gap: 28px;
+      padding: 46px 0 54px;
+    }
+    .copy { position: relative; z-index: 2; padding-bottom: 28px; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 26px;
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: .22em;
+    }
+    .eyebrow::before { content: ""; width: 30px; height: 1px; background: currentColor; }
+    h1 {
+      max-width: 540px;
+      margin: 0;
+      font-size: clamp(48px, 6.1vw, 82px);
+      font-weight: 500;
+      letter-spacing: -.065em;
+      line-height: 1.12;
+    }
+    h1 span { display: block; color: #d9e2d7; }
+    .intro { max-width: 390px; margin: 25px 0 0; color: var(--muted); font-size: 15px; line-height: 1.9; }
+    .actions { display: flex; align-items: center; gap: 13px; margin-top: 34px; flex-wrap: wrap; }
+    .button {
+      min-height: 48px;
+      padding: 0 21px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: transform .2s ease, background-color .2s ease, border-color .2s ease;
+    }
+    .button:hover { transform: translateY(-2px); }
+    .button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+    .button-primary { background: var(--gold); color: #20362b; font-weight: 650; }
+    .button-primary:hover { background: #ffdb8c; }
+    .button-secondary { color: var(--paper); background: transparent; border-color: rgb(243 240 229 / 30%); }
+    .button-secondary:hover { border-color: var(--gold); }
+    .note { display: flex; align-items: center; gap: 10px; margin-top: 52px; color: #9fb6a7; font-size: 12px; letter-spacing: .06em; }
+    .note-line { width: 36px; height: 1px; background: #718e7b; }
+    .scene { min-height: 550px; position: relative; display: grid; place-items: center; }
+    .halo {
+      position: absolute;
+      width: min(40vw, 520px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid rgb(227 218 174 / 10%);
+      box-shadow: 0 0 0 36px rgb(227 218 174 / 2%), 0 0 0 84px rgb(227 218 174 / 1%);
+    }
+    .tree {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 590px);
+      overflow: visible;
+      filter: drop-shadow(0 28px 30px rgb(2 14 11 / 30%));
+    }
+    .tree .light { opacity: .32; transition: opacity .45s ease, filter .45s ease; }
+    .tree.is-lit .light { opacity: 1; filter: drop-shadow(0 0 8px currentColor); }
+    .tree.is-lit .wire { opacity: .8; }
+    .wire { fill: none; stroke: #f1ce79; stroke-width: 1.7; opacity: .36; transition: opacity .45s ease; }
+    .star { transform-origin: 300px 58px; animation: star-glow 3.4s ease-in-out infinite; }
+    .ornament { transform-box: fill-box; transform-origin: center; animation: float 4s ease-in-out infinite; }
+    .ornament:nth-of-type(2n) { animation-delay: -2s; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgb(4 17 14 / 76%);
+      backdrop-filter: blur(8px);
+    }
+    .modal[hidden] { display: none; }
+    .card {
+      width: min(440px, 100%);
+      padding: 42px 36px 34px;
+      text-align: center;
+      color: #20362b;
+      background: var(--paper);
+      box-shadow: 0 28px 90px rgb(0 0 0 / 36%);
+    }
+    .card-star { color: #bc7654; font-size: 30px; }
+    .card h2 { margin: 14px 0 12px; font-weight: 500; font-size: 30px; letter-spacing: -.04em; }
+    .card p { margin: 0; color: #526458; line-height: 1.85; }
+    .card .button { margin-top: 25px; }
+    .close {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgb(243 240 229 / 30%);
+      background: transparent;
+      color: var(--paper);
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .footer {
+      position: absolute;
+      right: max(32px, calc((100vw - 1180px) / 2));
+      bottom: 22px;
+      color: rgb(183 201 188 / 64%);
+      font-size: 10px;
+      letter-spacing: .15em;
+    }
+    @keyframes star-glow { 50% { transform: scale(1.08); filter: drop-shadow(0 0 10px rgb(255 221 140 / 70%)); } }
+    @keyframes float { 50% { transform: translateY(-3px); } }
+    @media (max-width: 760px) {
+      .topbar, main { width: min(100% - 40px, 560px); }
+      .topbar { height: 68px; }
+      .season { font-size: 10px; }
+      main { min-height: auto; grid-template-columns: 1fr; gap: 0; padding: 55px 0 46px; }
+      .copy { padding: 0; }
+      .eyebrow { margin-bottom: 18px; }
+      h1 { max-width: 480px; font-size: clamp(48px, 11vw, 70px); }
+      .intro { margin-top: 17px; font-size: 14px; }
+      .actions { margin-top: 24px; }
+      .note { display: none; }
+      .scene { min-height: 370px; margin-top: -2px; }
+      .halo { width: min(75vw, 390px); }
+      .tree { width: min(100%, 430px); }
+      .footer { right: 20px; bottom: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <canvas class="snow" aria-hidden="true"></canvas>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span><span>冬日树语</span></div>
+      <div class="season">A little winter warmth</div>
+    </header>
+    <main>
+      <section class="copy" aria-labelledby="title">
+        <p class="eyebrow">致每一个温柔的冬天</p>
+        <h1 id="title">把冬天，<span>点亮一点。</span></h1>
+        <p class="intro">雪落下来的时候，愿你身边有灯火，有惦念，也有一个可以安心停靠的地方。</p>
+        <div class="actions">
+          <button class="button button-primary" id="lightsButton" type="button" aria-pressed="false">点亮树灯</button>
+          <button class="button button-secondary" id="wishButton" type="button">收下一份祝福</button>
+        </div>
+        <div class="note"><span class="note-line"></span><span>愿所念之人，岁岁平安</span></div>
+      </section>
+
+      <div class="scene" aria-label="一棵挂满彩灯与礼物的圣诞树">
+        <div class="halo" aria-hidden="true"></div>
+        <svg class="tree" id="tree" viewBox="0 0 600 610" role="img" aria-labelledby="treeTitle treeDesc">
+          <title id="treeTitle">冬日圣诞树</title>
+          <desc id="treeDesc">深绿色的圣诞树上挂着金色、红色和奶油白的装饰灯，树下摆着礼物。</desc>
+          <ellipse cx="300" cy="566" rx="184" ry="18" fill="#061b16" opacity=".52" />
+          <path d="M300 97 201 250h56L160 361h86L130 481h340l-116-120h86l-97-111h56L300 97Z" fill="#285743" />
+          <path d="m300 97-73 153h45l-76 112h60l-92 120h102V128Z" fill="#397254" opacity=".68" />
+          <path d="M279 475h42v77h-42z" fill="#8c5d3d" />
+          <path d="M205 242c61 27 132 29 194 0M169 354c82 35 180 37 262 0M139 472c100 42 222 42 322 0" class="wire" />
+          <g class="star" fill="#f6d98d">
+            <path d="m300 38 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2z" />
+            <circle cx="300" cy="61" r="5" fill="#fff2c6" />
+          </g>
+          <g class="lights" aria-hidden="true">
+            <circle class="light" cx="250" cy="237" r="7" fill="#f0c96e" style="color:#f0c96e" />
+            <circle class="light" cx="338" cy="245" r="6" fill="#e98770" style="color:#e98770" />
+            <circle class="light" cx="213" cy="346" r="7" fill="#efe7ce" style="color:#efe7ce" />
+            <circle class="light" cx="300" cy="331" r="8" fill="#e98770" style="color:#e98770" />
+            <circle class="light" cx="381" cy="347" r="7" fill="#f0c96e" style="color:#f0c96e" />
+            <circle class="light" cx="171" cy="454" r="7" fill="#e98770" style="color:#e98770" />
+            <circle class="light" cx="255" cy="445" r="7" fill="#f0c96e" style="color:#f0c96e" />
+            <circle class="light" cx="347" cy="451" r="7" fill="#efe7ce" style="color:#efe7ce" />
+            <circle class="light" cx="430" cy="456" r="7" fill="#e98770" style="color:#e98770" />
+          </g>
+          <g class="ornament" fill="#d8735e"><circle cx="286" cy="209" r="10"/><path d="M283 197h6v5h-6z" fill="#f3ca75"/></g>
+          <g class="ornament" fill="#efca75"><circle cx="360" cy="298" r="11"/><path d="M357 286h6v5h-6z" fill="#f3ca75"/></g>
+          <g class="ornament" fill="#f3eee0"><circle cx="239" cy="317" r="9"/><path d="M236 307h6v4h-6z" fill="#f3ca75"/></g>
+          <g class="ornament" fill="#d8735e"><circle cx="322" cy="397" r="11"/><path d="M319 385h6v5h-6z" fill="#f3ca75"/></g>
+          <g class="ornament" fill="#efca75"><circle cx="204" cy="415" r="10"/><path d="M201 404h6v5h-6z" fill="#f3ca75"/></g>
+          <g class="ornament" fill="#f3eee0"><circle cx="402" cy="414" r="9"/><path d="M399 404h6v4h-6z" fill="#f3ca75"/></g>
+          <g>
+            <path d="M154 506h75v54h-75z" fill="#a94f42"/><path d="M185 506h13v54h-13z" fill="#e9c681"/><path d="M154 520h75v10h-75z" fill="#e9c681"/>
+            <path d="M364 500h83v60h-83z" fill="#e6d9be"/><path d="M400 500h12v60h-12z" fill="#ba6850"/><path d="M364 516h83v10h-83z" fill="#ba6850"/>
+            <path d="M243 529h112v40H243z" fill="#547d61"/><path d="M292 529h14v40h-14z" fill="#f0c96e"/><path d="M243 540h112v8H243z" fill="#f0c96e"/>
+          </g>
+        </svg>
+      </div>
+    </main>
+    <footer class="footer">MAY YOUR DAYS GLOW SOFTLY</footer>
+  </div>
+
+  <div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="wishTitle" hidden>
+    <button class="close" id="closeModal" type="button" aria-label="关闭祝福">×</button>
+    <div class="card">
+      <div class="card-star" aria-hidden="true">✳</div>
+      <h2 id="wishTitle">给你的冬日祝福</h2>
+      <p>愿这个冬天有热茶，有好梦，有人在灯火里等你回家。圣诞快乐，愿平安喜乐常伴左右。</p>
+      <button class="button button-primary" id="copyWish" type="button">复制这份祝福</button>
+    </div>
+  </div>
+
+  <script>
+    const tree = document.querySelector('#tree');
+    const lightsButton = document.querySelector('#lightsButton');
+    const modal = document.querySelector('#wishModal');
+    const wishButton = document.querySelector('#wishButton');
+    const closeModal = document.querySelector('#closeModal');
+    const copyWish = document.querySelector('#copyWish');
+    const wishText = '愿这个冬天有热茶，有好梦，有人在灯火里等你回家。圣诞快乐，愿平安喜乐常伴左右。';
+
+    lightsButton.addEventListener('click', () => {
+      const lit = tree.classList.toggle('is-lit');
+      lightsButton.setAttribute('aria-pressed', String(lit));
+      lightsButton.textContent = lit ? '熄灭树灯' : '点亮树灯';
+    });
+    wishButton.addEventListener('click', () => { modal.hidden = false; closeModal.focus(); });
+    closeModal.addEventListener('click', () => { modal.hidden = true; wishButton.focus(); });
+    modal.addEventListener('click', event => {
+      if (event.target === modal) { modal.hidden = true; wishButton.focus(); }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !modal.hidden) { modal.hidden = true; wishButton.focus(); }
+    });
+    copyWish.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(wishText);
+        copyWish.textContent = '已复制';
+      } catch {
+        copyWish.textContent = '请手动选中复制';
+      }
+    });
+
+    const canvas = document.querySelector('.snow');
+    const context = canvas.getContext('2d');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flakes = [];
+    let width = 0;
+    let height = 0;
+    function resizeSnow() {
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      flakes = Array.from({ length: Math.min(70, Math.round(width / 18)) }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: Math.random() * 1.8 + .5,
+        speed: Math.random() * .5 + .2,
+        drift: Math.random() * .35 - .17
+      }));
+    }
+    function drawSnow() {
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = 'rgba(243, 240, 229, .58)';
+      for (const flake of flakes) {
+        context.beginPath();
+        context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        context.fill();
+        if (!reducedMotion) {
+          flake.y += flake.speed;
+          flake.x += flake.drift;
+          if (flake.y > height + 4) { flake.y = -4; flake.x = Math.random() * width; }
+          if (flake.x < -4) flake.x = width + 4;
+          if (flake.x > width + 4) flake.x = -4;
+        }
+      }
+      if (!reducedMotion) requestAnimationFrame(drawSnow);
+    }
+    resizeSnow();
+    drawSnow();
+    window.addEventListener('resize', resizeSnow, { passive: true });
+  </script>
+</body>
+</html>
