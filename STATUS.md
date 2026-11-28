@@ -1,6 +1,6 @@
 # 项目状态
 
 - 2026-11-28：找到并下载 `Hwescon/christmas-tree-v17.6`，选择其单文件手势控制版本作为部署内容。
-- GitHub Actions Pages 工作流已配置，正在发布首次版本。
+- GitHub Actions Pages 工作流运行成功，公开页面返回 HTTP 200。
 - 页面运行依赖 Three.js、MediaPipe、Google 模型和字体 CDN，手势功能需要 HTTPS 下的摄像头权限。
-- 下一步：验证部署完成并确认公开页面可加载。
+- 手势识别尚未在本机摄像头上实测，需用户打开页面并授权摄像头后体验。
